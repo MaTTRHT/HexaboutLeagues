@@ -15,6 +15,7 @@ Mandatory: docs/contracts/api-contract.md. Additional: DESIGN.md. Decisions: ADR
 
 ## 4. Unity client
 Mandatory: docs/engineering/unity-client.md. Additional: PRD.md, relevant DESIGN.md sections. Decisions: ADR-0003, 0004. Covers assemblies, dependencies, lifecycle, async, cancellation, UI state, persistent queue.
+For the Leagues screen UI (uGUI, mock only): docs/engineering/unity-client-UI.md.
 
 ## 5. Match reporting and integrity
 Mandatory: docs/contracts/api-contract.md, docs/engineering/unity-client.md. Decisions: ADR-0001, 0002, 0003. Also: reporting code, queue persistence, its tests. Skip leaderboard and operations material.
