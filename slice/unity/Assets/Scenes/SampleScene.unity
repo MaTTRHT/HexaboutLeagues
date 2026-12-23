@@ -241,7 +241,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -495,7 +495,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -686,7 +686,7 @@ MonoBehaviour:
   m_MinHeight: -1
   m_PreferredWidth: -1
   m_PreferredHeight: -1
-  m_FlexibleWidth: -1
+  m_FlexibleWidth: 1
   m_FlexibleHeight: 1
   m_LayoutPriority: 1
 --- !u!114 &151625329
@@ -849,7 +849,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -1600,6 +1600,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 427197726}
   m_CullTransparentMesh: 1
+--- !u!1 &437754539
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 437754541}
+  - component: {fileID: 437754540}
+  m_Layer: 0
+  m_Name: LeaguesBootstrapper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &437754540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 437754539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f4b339b5babe6d4aac035f8f7694631, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexabout.Leagues.Composition::Hexabout.Leagues.Composition.LeaguesBootstrapper
+  screen: {fileID: 1458432881}
+  mockDelayMilliseconds: 1500
+--- !u!4 &437754541
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 437754539}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &476367326
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1722,7 +1768,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -2113,7 +2159,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -2662,7 +2708,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -3678,6 +3724,7 @@ GameObject:
   - component: {fileID: 1458432877}
   - component: {fileID: 1458432876}
   - component: {fileID: 1458432875}
+  - component: {fileID: 1458432881}
   m_Layer: 5
   m_Name: LeaguesScreen
   m_TagString: Untagged
@@ -3806,6 +3853,27 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1458432881
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1458432874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca9a45e37454cee45b1dad2e54e3c695, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexabout.Leagues.Presentation::Hexabout.Leagues.Presentation.LeaderboardScreen
+  content: {fileID: 0}
+  loadingView: {fileID: 0}
+  emptyView: {fileID: 0}
+  errorView: {fileID: 0}
+  listObject: {fileID: 0}
+  refreshButton: {fileID: 0}
+  finishMatchButton: {fileID: 0}
+  errorText: {fileID: 0}
+  reportStatusText: {fileID: 0}
 --- !u!1 &1478774950
 GameObject:
   m_ObjectHideFlags: 0
@@ -4113,7 +4181,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -4630,7 +4698,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -5396,7 +5464,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -5650,7 +5718,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4280096790
+      value: 4281055679
       objectReference: {fileID: 0}
     - target: {fileID: 4022032828651292535, guid: 7954b223fe9d03f44872c92b1ba71db0, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -5858,3 +5926,4 @@ SceneRoots:
   - {fileID: 832575519}
   - {fileID: 1458432880}
   - {fileID: 1503195841}
+  - {fileID: 437754541}
