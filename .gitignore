@@ -1,0 +1,41 @@
+# Inputs are private source material, not part of the deliverable
+inputs/
+
+# Unity
+slice/unity/[Ll]ibrary/
+slice/unity/[Tt]emp/
+slice/unity/[Oo]bj/
+slice/unity/[Bb]uild/
+slice/unity/[Bb]uilds/
+slice/unity/[Ll]ogs/
+slice/unity/[Uu]serSettings/
+slice/unity/MemoryCaptures/
+slice/unity/*.csproj
+slice/unity/*.sln
+slice/unity/.vs/
+slice/unity/.idea/
+slice/unity/[Aa]ssets/AssetStoreTools*
+
+# .NET (backend stub)
+slice/backend/bin/
+slice/backend/obj/
+slice/backend/tests/bin/
+slice/backend/tests/obj/
+
+# Test results and local artifacts
+*.trx
+*.xml
+!msbuild.xml
+TestResults/
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
