@@ -1,0 +1,24 @@
+{
+    "name": "Hexabout.Leagues.Tests",
+    "rootNamespace": "Hexabout.Leagues.Tests",
+    "references": [
+        "Hexabout.Leagues.Application",
+        "Hexabout.Leagues.Domain",
+        "Hexabout.Leagues.Mock",
+        "Hexabout.Leagues.Presentation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludeFromServerCodeRefs": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

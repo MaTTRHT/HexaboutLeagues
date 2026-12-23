@@ -1,0 +1,17 @@
+{
+    "name": "Hexabout.Leagues.Presentation",
+    "rootNamespace": "Hexabout.Leagues.Presentation",
+    "references": [
+        "Hexabout.Leagues.Application",
+        "Hexabout.Leagues.Domain",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludeFromServerCodeRefs": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

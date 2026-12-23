@@ -1,0 +1,19 @@
+{
+    "name": "Hexabout.Leagues.Composition",
+    "rootNamespace": "Hexabout.Leagues.Composition",
+    "references": [
+        "Hexabout.Leagues.Application",
+        "Hexabout.Leagues.Domain",
+        "Hexabout.Leagues.Infrastructure",
+        "Hexabout.Leagues.Mock",
+        "Hexabout.Leagues.Presentation"
+    ],
+    "includePlatforms": [],
+    "excludeFromServerCodeRefs": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
