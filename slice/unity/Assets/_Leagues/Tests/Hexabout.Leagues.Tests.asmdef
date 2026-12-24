@@ -4,6 +4,7 @@
     "references": [
         "Hexabout.Leagues.Application",
         "Hexabout.Leagues.Domain",
+        "Hexabout.Leagues.Infrastructure",
         "Hexabout.Leagues.Mock",
         "Hexabout.Leagues.Presentation"
     ],

@@ -2,7 +2,8 @@
     "name": "Hexabout.Leagues.Infrastructure",
     "rootNamespace": "Hexabout.Leagues.Infrastructure",
     "references": [
-        "Hexabout.Leagues.Application"
+        "Hexabout.Leagues.Application",
+        "Hexabout.Leagues.Domain"
     ],
     "includePlatforms": [],
     "excludeFromServerCodeRefs": false,

@@ -1,5 +1,8 @@
+using System;
 using System.Threading;
+using System.Threading.Tasks;
 using Hexabout.Leagues.Application;
+using Hexabout.Leagues.Infrastructure;
 using Hexabout.Leagues.Mock;
 using Hexabout.Leagues.Presentation;
 using UnityEngine;
@@ -7,20 +10,37 @@ using UnityEngine;
 namespace Hexabout.Leagues.Composition
 {
     /// <summary>
-    /// Manual wiring (no DI container): builds the presenter over the mock provider and binds
-    /// it to the screen. This is the only place that knows both Mock and Presentation.
-    /// When the real API client arrives, only this class changes.
+    /// Manual wiring (no DI container): builds the presenter over the API client and binds it to
+    /// the screen. This is the only place that knows both Infrastructure and Presentation.
     /// </summary>
     [DisallowMultipleComponent]
     public class LeaguesBootstrapper : MonoBehaviour
     {
         [SerializeField] private LeaderboardScreen screen;
-        [SerializeField] private int mockDelayMilliseconds = 1500;
+        [SerializeField] private string baseUrl = "http://127.0.0.1:5080";
 
+        [Tooltip("Development identity only (X-Player-Id); there is no sign-in flow in this slice.")]
+        [SerializeField] private string playerId = "p-dev";
+
+        [Tooltip("Sent as X-App-Version on every request. Empty = the player build version (Application.version).")]
+        [SerializeField] private string appVersion = string.Empty;
+
+
+        // [SerializeField] private int mockDelayMilliseconds = 1500; // this was used for mock data (commented)
         private async void Start()
         {
-            IDelayer delayer = new TaskDelayDelayer();
-            var provider = new MockLeaderboardProvider(delayer, mockDelayMilliseconds);
+            string version = string.IsNullOrEmpty(appVersion) ? UnityEngine.Application.version : appVersion;
+            var session = LeagueSession.SignedIn(playerId);
+            var api = new HttpLeagueApi(baseUrl, version, session);
+            var config = new HttpLeagueConfigSource(api, session, new PlayerPrefsLeagueFlagCache(version));
+
+            ILeaderboardProvider provider = new LeagueFlagGate(
+                config,
+                new HttpLeaderboardProvider(api, session),
+                HideScreen);
+
+            // IDelayer delayer = new TaskDelayDelayer(); // this was used for mock data (commented)
+            // var provider = new MockLeaderboardProvider(delayer, mockDelayMilliseconds); // this was used for mock data (commented)
             var presenter = new LeaderboardPresenter(provider);
             var reporter = new MockMatchReporter();
 
@@ -28,11 +48,51 @@ namespace Hexabout.Leagues.Composition
 
             try
             {
-                await presenter.LoadInitialAsync(CancellationToken.None);
+                // The screen's own token: disabling the screen aborts the request (conventions §4).
+                await presenter.LoadInitialAsync(screen.LifetimeToken);
             }
-            catch (System.OperationCanceledException)
+            catch (OperationCanceledException)
             {
-                // Shutting down; nothing to render.
+                // Screen disabled while loading; the presenter has restored a safe state.
+            }
+        }
+
+        private void HideScreen()
+        {
+            // Flag off hides the feature (D16).
+            screen.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Reads the flag before every load (D16): off hides the screen; unavailable, with no cached
+        /// value, is a recoverable error; on defers to the real provider.
+        /// </summary>
+        private sealed class LeagueFlagGate : ILeaderboardProvider
+        {
+            private readonly ILeagueConfigSource config;
+            private readonly ILeaderboardProvider inner;
+            private readonly Action onDisabled;
+
+            public LeagueFlagGate(ILeagueConfigSource config, ILeaderboardProvider inner, Action onDisabled)
+            {
+                this.config = config;
+                this.inner = inner;
+                this.onDisabled = onDisabled;
+            }
+
+            public async Task<LeaderboardResult> LoadAsync(CancellationToken cancellationToken)
+            {
+                LeagueFlagOutcome flag = await config.GetLeaguesEnabledAsync(cancellationToken);
+                switch (flag)
+                {
+                    case LeagueFlagOutcome.Disabled:
+                        onDisabled();
+                        return LeaderboardResult.Failure("Leagues are not available.");
+                    case LeagueFlagOutcome.Unavailable:
+                        return LeaderboardResult.Failure("Leagues are unavailable right now. Refresh to try again.");
+                    default:
+                        return await inner.LoadAsync(cancellationToken);
+                }
             }
         }
     }

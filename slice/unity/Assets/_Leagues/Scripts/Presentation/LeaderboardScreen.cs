@@ -59,6 +59,12 @@ namespace Hexabout.Leagues.Presentation
             lifetimeCts = null;
         }
 
+        /// <summary>
+        /// Cancelled when the screen is disabled. Work started outside this component (the initial
+        /// load) must pass it so leaving the screen cancels the fetch.
+        /// </summary>
+        public CancellationToken LifetimeToken => lifetimeCts != null ? lifetimeCts.Token : new CancellationToken(canceled: true);
+
         /// <summary>Called by the bootstrapper once, before the first render.</summary>
         public void Bind(LeaderboardPresenter presenter, IMatchReporter reporter)
         {

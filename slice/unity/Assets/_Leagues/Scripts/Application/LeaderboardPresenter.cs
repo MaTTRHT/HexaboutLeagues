@@ -24,6 +24,8 @@ namespace Hexabout.Leagues.Application
             public int Rank { get; }
         }
 
+        private const string CancelledFirstLoadError = "Leaderboard load was cancelled. Refresh to try again.";
+
         private readonly ILeaderboardProvider provider;
 
         private LeaderboardState state = LeaderboardState.Loading;
@@ -70,10 +72,20 @@ namespace Hexabout.Leagues.Application
         private async Task LoadAsync(CancellationToken cancellationToken)
         {
             refreshInFlight = true;
+
+            // Kept so a cancelled load can put the board back as it was.
+            LeaderboardState previousState = state;
+            List<RankedEntry> previousRows = rows;
+            string previousError = error;
+
             SetState(LeaderboardState.Loading, rows, string.Empty);
             try
             {
                 LeaderboardResult result = await provider.LoadAsync(cancellationToken);
+
+                // The provider may not honour the token; a result that arrives after the screen or
+                // session ended is stale and must not be rendered.
+                cancellationToken.ThrowIfCancellationRequested();
 
                 // Reset before SetState so the render triggered by StateChanged never sees a
                 // stale in-flight flag; the button locks on the Loading state, not on this.
@@ -87,6 +99,21 @@ namespace Hexabout.Leagues.Application
                 {
                     SetState(LeaderboardState.Error, new List<RankedEntry>(), result.Error);
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // Leaving the screen or signing out cancels the load. Show what was there before, or a
+                // recoverable error if the very first load was cancelled, so the screen is never stuck.
+                if (previousState == LeaderboardState.Loading)
+                {
+                    SetState(LeaderboardState.Error, new List<RankedEntry>(), CancelledFirstLoadError);
+                }
+                else
+                {
+                    SetState(previousState, previousRows, previousError);
+                }
+
+                throw;
             }
             finally
             {

@@ -11,7 +11,7 @@ Domain ← Application ← Infrastructure ← Composition; Presentation → Appl
 |---|---|---|
 | Hexabout.Leagues.Domain | — | entities, points rules, no UnityEngine |
 | Hexabout.Leagues.Application | Domain | ports, queue/retry/report logic, presenters |
-| Hexabout.Leagues.Infrastructure | Application | UnityWebRequest client, JSON file queue |
+| Hexabout.Leagues.Infrastructure | Application, Domain | UnityWebRequest client, JSON file queue (Domain only to build `LeaderboardEntry` in the response mapper) |
 | Hexabout.Leagues.Presentation | Application, Domain | uGUI views, MonoBehaviours |
 | Hexabout.Leagues.Composition | all | bootstrapper wiring |
 | Hexabout.Leagues.Tests (EditMode) | Domain, Application, Infrastructure | NUnit tests, no Play mode |
