@@ -83,4 +83,5 @@ dotnet test tests -p:EnableSourceLink=false -p:EnableSourceControlManagerQueries
 
 ## Current state of this document's subject
 
-- The queue implementation (steps 1–5) is written but its EditMode tests (step 6) and the doc updates (step 7: `api-contract.md`, `unity-client.md`) are not done yet; `testing.md` will link this file once they are.
+- Implemented and committed: the report queue (steps 1–5, including the settle/pop fix) and the doc updates (step 7). Linked from `docs/engineering/testing.md`.
+- Still pending: the EditMode queue tests (step 6, test matrix in `docs/engineering/testing.md` §3); run them via Test Runner or the command above once written.
