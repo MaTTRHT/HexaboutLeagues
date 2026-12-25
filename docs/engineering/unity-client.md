@@ -11,7 +11,7 @@ Domain ← Application ← Infrastructure ← Composition; Presentation → Appl
 |---|---|---|
 | Hexabout.Leagues.Domain | — | entities, points rules, no UnityEngine |
 | Hexabout.Leagues.Application | Domain | ports, queue/retry/report logic, presenters |
-| Hexabout.Leagues.Infrastructure | Application | UnityWebRequest client, JSON file queue |
+| Hexabout.Leagues.Infrastructure | Application, Domain | UnityWebRequest client, JSON file queue (Domain only to build `LeaderboardEntry` in the response mapper) |
 | Hexabout.Leagues.Presentation | Application, Domain | uGUI views, MonoBehaviours |
 | Hexabout.Leagues.Composition | all | bootstrapper wiring |
 | Hexabout.Leagues.Tests (EditMode) | Domain, Application, Infrastructure | NUnit tests, no Play mode |
@@ -27,10 +27,10 @@ Task + CancellationToken (D19). Rules:
 - Unity APIs on the main thread; continuations rely on Unity's SynchronizationContext.
 
 ## 5. Match reporting
-Queue states: `pending → sending → (done | pending)`; cancelled sends return to `pending`. Written to disk (atomic temp+rename, D18) before first send attempt, on every state change, and on app pause. Owner = player ID stored per entry; on logout, in-flight work is cancelled and the queue is reloaded from disk for the next identity. Retry (D20): 2 s doubling → cap 300 s, jitter 50–100 %, timeout 10 s, one report in flight at a time, attempt count persisted. Permanent (`rejected`, `rejected-late`, `conflict`) → remove + log; `alreadyRecorded` → success. 401 → pause queue, keep reports. On reconnect/resume: retry after 0–5 s random.
+`Finish Match` (development button) queues a random win/loss with a fresh reportId and matchId; `MatchReportQueue` stamps the signed-in owner, so the client never chooses identity. Queue states: `pending → sending → (settled | pending)`; saved to disk (atomic temp+rename, D18) before the first send and on every change, owner = player ID per entry, one send loop, one report in flight. Only the signed-in player's entries are sent. Retry (D20): 2 s ×2 → cap 300 s, jitter 50–100 %, timeout 10 s, attempts persisted; after a restart every pending entry is sent once before backoff resumes. Terminal states that pop the entry: `provisional`/`confirmed` (accepted), `alreadyRecorded` (success, recounts nothing), `conflict`/`rejected`/`rejected-late` (removed + logged). Retryable: timeout, network error, 408, 429 (`Retry-After`), 5xx, unreadable response, unknown state, HTTP 200 `status:"fail"`. A cancelled send adds no attempt and stays saved; a late answer from an ended session is ignored. 401 pauses the queue (entries kept) until `Resume()`. Screen exit never stops the loop; there is no sign-out UI and no automatic resume after restart. `Reset()` (development) discards all pending reports. Queue changes are logged as a snapshot (reportId, matchId, owner, attempts, due time).
 
 ## 6. Networking
-UnityWebRequest only in Infrastructure; `Abort()` on cancel. Every response: envelope check (`status` field) then data-shape validation; a failed or malformed response becomes a typed error the presenter can show. `X-App-Version` on every request. Known server codes map to contract states (see api-contract.md).
+UnityWebRequest only in Infrastructure; `Abort()` on cancel. GET responses: envelope check (`status` field) then data-shape validation; a failed or malformed response becomes a typed error the presenter can show. The report queue POSTs through the same client and classifies the raw answer itself (HTTP status, then envelope, then `state` — see api-contract.md); any of the six stub states pops the entry. Headers on every request: `X-Player-Id`, `X-App-Version`, `X-Platform`.
 
 ## 7. UI states
 uGUI, per approved wireframe: loading / empty / error / normal / offline / flag-off-hidden. Fetch on screen open, on confirmed report, on manual refresh (10 s cooldown); no polling (D11). Last-week global result is static text (D9).

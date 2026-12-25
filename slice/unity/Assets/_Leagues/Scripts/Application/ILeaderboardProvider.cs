@@ -6,8 +6,8 @@ using Hexabout.Leagues.Domain;
 namespace Hexabout.Leagues.Application
 {
     /// <summary>
-    /// Source of leaderboard data. Implemented today by the mock provider and later by the
-    /// API client in Infrastructure; the presenter depends on this port only.
+    /// Source of leaderboard data. Implemented by the mock provider and by the API client in
+    /// Infrastructure; the presenter depends on this port only.
     /// </summary>
     public interface ILeaderboardProvider
     {

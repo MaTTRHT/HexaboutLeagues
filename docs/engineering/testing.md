@@ -47,6 +47,8 @@ Fakes: `FakeClock`, `FakeDelayer` (records delays, no real waiting), `FakeQueueS
 ```
 Backend: `dotnet test slice/backend`. Both must be green before any commit is called done.
 
+Manual end-to-end connection test (start the stub, switch failure modes, what the screen should show): [slice/unity/README_ConnectionTest.md](../../slice/unity/README_ConnectionTest.md).
+
 ## 6. Evidence
 Real run outputs (`test-results.xml` summaries, stub console logs) go in `ai/evidence/` when cited.
 
