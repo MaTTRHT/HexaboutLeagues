@@ -17,6 +17,11 @@ namespace Hexabout.Leagues.Tests
             return OnGet(cancellationToken);
         }
 
+        public Task<LeagueApiResponse> PostAsync(string path, string jsonBody, CancellationToken cancellationToken)
+        {
+            throw new System.InvalidOperationException("These tests do not POST.");
+        }
+
         public static FakeLeagueApi Returning(string dataJson)
         {
             JsonValue data = JsonParser.Parse(dataJson);

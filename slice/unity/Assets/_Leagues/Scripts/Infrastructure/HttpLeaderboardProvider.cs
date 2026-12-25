@@ -195,5 +195,24 @@ namespace Hexabout.Leagues.Infrastructure
             cancellationToken.ThrowIfCancellationRequested();
             return data;
         }
+
+        /// <summary>POST under the caller's token linked with the session token; same cancellation rules as the GET.</summary>
+        public static async Task<LeagueApiResponse> PostForCurrentSessionAsync(ILeagueApi api, LeagueSession session, string path, string jsonBody, CancellationToken cancellationToken)
+        {
+            int sessionVersion = session.Version;
+            LeagueApiResponse response;
+            using (CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, session.CancellationToken))
+            {
+                response = await api.PostAsync(path, jsonBody, linked.Token);
+            }
+
+            if (!session.IsCurrent(sessionVersion))
+            {
+                throw new OperationCanceledException("The session changed while the request was in flight.");
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            return response;
+        }
     }
 }

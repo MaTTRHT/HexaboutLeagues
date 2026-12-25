@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hexabout.Leagues.Application;
 using Hexabout.Leagues.Infrastructure;
-using Hexabout.Leagues.Mock;
 using Hexabout.Leagues.Presentation;
 using UnityEngine;
 
@@ -25,6 +24,7 @@ namespace Hexabout.Leagues.Composition
         [Tooltip("Sent as X-App-Version on every request. Empty = the player build version (Application.version).")]
         [SerializeField] private string appVersion = string.Empty;
 
+        private CancellationTokenSource queueCts;
 
         // [SerializeField] private int mockDelayMilliseconds = 1500; // this was used for mock data (commented)
         private async void Start()
@@ -39,12 +39,22 @@ namespace Hexabout.Leagues.Composition
                 new HttpLeaderboardProvider(api, session),
                 HideScreen);
 
-            // IDelayer delayer = new TaskDelayDelayer(); // this was used for mock data (commented)
-            // var provider = new MockLeaderboardProvider(delayer, mockDelayMilliseconds); // this was used for mock data (commented)
-            var presenter = new LeaderboardPresenter(provider);
-            var reporter = new MockMatchReporter();
+            // Match reports: durable queue on disk, one send loop for the signed-in player.
+            var store = new JsonFileReportQueueStore(
+                System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, "leagues", "reports.json"),
+                log: message => Debug.Log(message));
+            var delayer = new TaskDelayDelayer();
+            var reportApi = new HttpMatchResultApi(api, session);
+            var queue = new MatchReportQueue(store, reportApi, session, new SystemClock(), delayer, new SystemRandomSource(), message => Debug.Log(message));
 
-            screen.Bind(presenter, reporter);
+            var presenter = new LeaderboardPresenter(provider);
+
+            screen.Bind(presenter, queue);
+
+            // The send loop lives as long as this object, not as the screen: leaving the screen
+            // must not stop the queue (conventions §4); only sign-out does.
+            queueCts = new CancellationTokenSource();
+            _ = queue.RunAsync(queueCts.Token);
 
             try
             {
@@ -55,6 +65,13 @@ namespace Hexabout.Leagues.Composition
             {
                 // Screen disabled while loading; the presenter has restored a safe state.
             }
+        }
+
+        private void OnDestroy()
+        {
+            queueCts?.Cancel();
+            queueCts?.Dispose();
+            queueCts = null;
         }
 
         private void HideScreen()

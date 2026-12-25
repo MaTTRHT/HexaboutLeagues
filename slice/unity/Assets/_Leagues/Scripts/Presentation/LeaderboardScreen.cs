@@ -5,6 +5,7 @@ using Hexabout.Leagues.Domain;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Random = System.Random;
 
 namespace Hexabout.Leagues.Presentation
 {
@@ -30,12 +31,12 @@ namespace Hexabout.Leagues.Presentation
         [SerializeField] private TMP_Text reportStatusText;
 
         private LeaderboardPresenter presenter;
-        private IMatchReporter reporter;
+        private MatchReportQueue reportQueue;
         private LeaderboardRow[] rows;
         private CancellationTokenSource lifetimeCts;
+        private readonly Random random = new Random();
 
-        private static readonly string NoReportText = "No mock report submitted";
-        private static readonly string SimulationNote = " (simulation, no request sent)";
+        private static readonly string NoReportText = "No match played yet";
 
         private void Awake()
         {
@@ -57,6 +58,11 @@ namespace Hexabout.Leagues.Presentation
             lifetimeCts?.Cancel();
             lifetimeCts?.Dispose();
             lifetimeCts = null;
+
+            if (reportQueue != null)
+            {
+                reportQueue.Settled -= HandleReportSettled;
+            }
         }
 
         /// <summary>
@@ -66,10 +72,10 @@ namespace Hexabout.Leagues.Presentation
         public CancellationToken LifetimeToken => lifetimeCts != null ? lifetimeCts.Token : new CancellationToken(canceled: true);
 
         /// <summary>Called by the bootstrapper once, before the first render.</summary>
-        public void Bind(LeaderboardPresenter presenter, IMatchReporter reporter)
+        public void Bind(LeaderboardPresenter presenter, MatchReportQueue reportQueue)
         {
             this.presenter = presenter;
-            this.reporter = reporter;
+            this.reportQueue = reportQueue;
 
             refreshButton.onClick.AddListener(HandleRefreshClicked);
             finishMatchButton.onClick.AddListener(HandleFinishMatchClicked);
@@ -77,6 +83,11 @@ namespace Hexabout.Leagues.Presentation
             if (reportStatusText != null)
             {
                 reportStatusText.SetText(NoReportText);
+            }
+
+            if (reportQueue != null)
+            {
+                reportQueue.Settled += HandleReportSettled;
             }
 
             this.presenter.StateChanged += Render;
@@ -129,32 +140,59 @@ namespace Hexabout.Leagues.Presentation
             await presenter.TryRefreshAsync(lifetimeCts.Token);
         }
 
-        private async void HandleFinishMatchClicked()
+        // Development entry point: a random win or loss, queued and sent by MatchReportQueue.
+        private void HandleFinishMatchClicked()
         {
-            if (lifetimeCts == null || reporter == null || reportStatusText == null)
+            if (reportQueue == null || reportStatusText == null)
             {
                 return;
             }
 
+            bool won = random.Next(2) == 0;
+            string outcome = won ? MatchOutcome.Win : MatchOutcome.Loss;
+
             try
             {
-                MockReportStatus status = await reporter.SubmitAsync(lifetimeCts.Token);
-                reportStatusText.SetText(MapStatus(status) + SimulationNote);
+                // The queue stamps the signed-in identity as the owner; points are never sent.
+                reportQueue.Enqueue(new MatchReportEntry
+                {
+                    ReportId = Guid.NewGuid().ToString("N"),
+                    MatchId = "m-" + Guid.NewGuid().ToString("N"),
+                    OpponentId = "p-opponent-fake",
+                    Outcome = outcome,
+                    FinishedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture),
+                });
+
+                reportStatusText.SetText(won ? "You won. Report queued." : "You lost. Report queued.");
             }
-            catch (System.OperationCanceledException)
+            catch (ArgumentException e)
             {
-                // Screen disabled mid-click; nothing to display.
+                Debug.LogError("Could not queue the match report: " + e.Message);
+                reportStatusText.SetText("Could not queue the report.");
             }
         }
 
-        private static string MapStatus(MockReportStatus status)
+        // 7b: once the queued report settles, the same status line updates.
+        private void HandleReportSettled(MatchReportSettlement settlement)
         {
-            return status switch
+            if (reportStatusText == null)
             {
-                MockReportStatus.Pending => "Mock result pending",
-                MockReportStatus.Submitted => "Mock result submitted",
-                _ => "Mock submission failed"
-            };
+                return;
+            }
+
+            switch (settlement.Kind)
+            {
+                case MatchReportSettlementKind.Recorded:
+                    // Only the server-computed weekly total is known here; the per-match delta is not.
+                    reportStatusText.SetText("Report recorded (weekly total " + settlement.TotalPoints + " pts).");
+                    break;
+                case MatchReportSettlementKind.AlreadyRecorded:
+                    reportStatusText.SetText("Report already recorded; nothing recounted.");
+                    break;
+                default:
+                    reportStatusText.SetText("Report refused: " + settlement.Reason + ".");
+                    break;
+            }
         }
 
         private void ResolveSceneReferences()
