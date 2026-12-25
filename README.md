@@ -16,7 +16,7 @@ Requires the .NET SDK pinned in `slice/backend/global.json` (.NET 10).
 
 ```
 cd slice/backend
-dotnet run
+dotnet run -p:EnableSourceLink=false -p:EnableSourceControlManagerQueries=false
 ```
 The stub listens on **http://127.0.0.1:5080**. It seeds 50 fake players and prints every request (method, path, app version, mode) and every counted result with the player's new total. Full details: [slice/backend/README.md](slice/backend/README.md).
 
@@ -51,4 +51,3 @@ dotnet test slice/backend
 
 ## Notes
 - The stub uses fake identities and simulated verification; it demonstrates client robustness, not production anti-cheat.
-- `inputs/` is git-ignored source material.
