@@ -105,15 +105,12 @@ namespace Hexabout.Leagues.Infrastructure
             }
 
             bool retryableStatus = code >= 500 || code == 408 || code == 429;
-            bool definiteStatus = code >= 200 && code < 300 || (code >= 400 && code < 500 && code != 408 && code != 429);
 
-            // Unreadable body: never shown as success. With a definite status (2xx, or a 4xx that is
-            // not 408/429) the status alone decides; otherwise nothing definite arrived, so retry.
+            // Unreadable body: never shown as success and never treated as a refusal — the server
+            // said nothing definite, so retry (rule 7).
             if (response.Body == null)
             {
-                return definiteStatus
-                    ? MatchSendResult.Permanent("unreadable response (HTTP " + code + ")")
-                    : MatchSendResult.Retry("unreadable response (HTTP " + code + ")", retryableStatus ? retryAfter : null);
+                return MatchSendResult.Retry("unreadable response (HTTP " + code + ")", retryableStatus ? retryAfter : null);
             }
 
             string status = response.Body.Member("status").TryGetString(out string statusText) ? statusText : null;
@@ -124,7 +121,7 @@ namespace Hexabout.Leagues.Infrastructure
             if (status == "success")
             {
                 // The HTTP status is checked first: a 5xx with a success-looking body is not a success.
-                if (code != 200)
+                if (code < 200 || code > 299)
                 {
                     return retryableStatus
                         ? MatchSendResult.Retry("HTTP " + code + " with a success envelope", retryAfter)
@@ -137,16 +134,12 @@ namespace Hexabout.Leagues.Infrastructure
                     return MatchSendResult.Retry("success envelope without data");
                 }
 
-                if (data.Member("duplicate").Kind == JsonKind.Bool && data.Member("duplicate").Bool)
-                {
-                    return MatchSendResult.AlreadyRecorded();
-                }
-
                 if (!data.Member("state").TryGetString(out string state))
                 {
                     return MatchSendResult.Retry("success envelope without a state");
                 }
 
+                // The server decided the report: any known state is terminal and pops the entry.
                 switch (state)
                 {
                     case "provisional":

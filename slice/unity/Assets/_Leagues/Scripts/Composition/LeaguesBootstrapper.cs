@@ -52,9 +52,13 @@ namespace Hexabout.Leagues.Composition
             screen.Bind(presenter, queue);
 
             // The send loop lives as long as this object, not as the screen: leaving the screen
-            // must not stop the queue (conventions §4); only sign-out does.
+            // must not stop the queue (conventions §4); only sign-out does. A loop that faults
+            // anyway is logged, so it can never die silently.
             queueCts = new CancellationTokenSource();
-            _ = queue.RunAsync(queueCts.Token);
+            Task loop = queue.RunAsync(queueCts.Token);
+            _ = loop.ContinueWith(
+                t => Debug.LogError("Match report loop stopped unexpectedly: " + t.Exception?.GetBaseException().Message),
+                TaskContinuationOptions.OnlyOnFaulted);
 
             try
             {

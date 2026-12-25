@@ -7,7 +7,7 @@ A test double, not the real backend design (see DESIGN.md). ASP.NET Core minimal
 
 ## Start
 ```
-dotnet run
+dotnet run -p:EnableSourceLink=false -p:EnableSourceControlManagerQueries=false
 ```
 Listens on **http://127.0.0.1:5080** (fixed). It seeds one league (`L-0001`) with 49 bots; any unknown `X-Player-Id` joins the first league that has room (so the league reaches 50 rows). Extra players beyond 50 get a fresh league.
 

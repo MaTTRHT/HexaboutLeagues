@@ -29,6 +29,8 @@ namespace Hexabout.Leagues.Presentation
         [SerializeField] private Button finishMatchButton;
         [SerializeField] private TMP_Text errorText;
         [SerializeField] private TMP_Text reportStatusText;
+        [SerializeField] private Button resetQueueButton;
+        [SerializeField] private TMP_Text reportQueueText;
 
         private LeaderboardPresenter presenter;
         private MatchReportQueue reportQueue;
@@ -79,6 +81,7 @@ namespace Hexabout.Leagues.Presentation
 
             refreshButton.onClick.AddListener(HandleRefreshClicked);
             finishMatchButton.onClick.AddListener(HandleFinishMatchClicked);
+            resetQueueButton.onClick.AddListener(HandleResetQueueClicked);
 
             if (reportStatusText != null)
             {
@@ -171,6 +174,12 @@ namespace Hexabout.Leagues.Presentation
                 reportStatusText.SetText("Could not queue the report.");
             }
         }
+        
+        // Development entry point: a random win or loss, queued and sent by MatchReportQueue.
+        private void HandleResetQueueClicked()
+        {
+            reportQueue.Reset();
+        }
 
         // 7b: once the queued report settles, the same status line updates.
         private void HandleReportSettled(MatchReportSettlement settlement)
@@ -208,6 +217,8 @@ namespace Hexabout.Leagues.Presentation
             refreshButton = transform.Find("SafeArea/Header/RefreshButton").GetComponent<Button>();
             finishMatchButton = transform.Find("SafeArea/Footer/FinishMatchButton").GetComponent<Button>();
             reportStatusText = transform.Find("SafeArea/Footer/ReportStatusText").GetComponent<TMP_Text>();
+            resetQueueButton = transform.Find("SafeArea/Footer/ResetQueueButton").GetComponent<Button>();
+            reportQueueText = transform.Find("SafeArea/Footer/ReportQueueText").GetComponent<TMP_Text>();
 
             if (content == null || loadingView == null || emptyView == null || errorView == null
                 || refreshButton == null || finishMatchButton == null || reportStatusText == null || errorText == null)

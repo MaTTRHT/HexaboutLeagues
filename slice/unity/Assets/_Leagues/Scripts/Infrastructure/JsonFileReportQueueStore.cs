@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using Hexabout.Leagues.Application;
 using Hexabout.Leagues.Domain;
 using UnityEngine;
@@ -17,6 +18,9 @@ namespace Hexabout.Leagues.Infrastructure
     public sealed class JsonFileReportQueueStore : IReportQueueStore
     {
         public const int DefaultMaxEntries = 500;
+
+        private const int SaveAttempts = 3;
+        private const int SaveRetryDelayMilliseconds = 50;
 
         private readonly string filePath;
         private readonly int maxEntries;
@@ -101,26 +105,43 @@ namespace Hexabout.Leagues.Infrastructure
                 Directory.CreateDirectory(directory);
             }
 
-            string temp = filePath + ".tmp";
-            try
-            {
-                File.WriteAllText(temp, JsonUtility.ToJson(file));
+            string payload = JsonUtility.ToJson(file);
 
-                // Rename over the previous file: the replace is atomic on the same volume.
-                if (File.Exists(filePath))
-                {
-                    File.Replace(temp, filePath, null);
-                }
-                else
-                {
-                    File.Move(temp, filePath);
-                }
-            }
-            catch (Exception e)
+            // A concurrent reader (cloud sync, antivirus) can hold the file for a moment: retry
+            // briefly before giving up, so a transient lock does not lose the queue change.
+            IOException lastError = null;
+            for (int attempt = 1; attempt <= SaveAttempts; attempt++)
             {
-                TryDelete(temp);
-                throw new IOException("Could not save the match report queue at " + filePath + ".", e);
+                string temp = filePath + ".tmp" + attempt;
+                try
+                {
+                    File.WriteAllText(temp, payload);
+
+                    // Rename over the previous file: the replace is atomic on the same volume.
+                    if (File.Exists(filePath))
+                    {
+                        File.Replace(temp, filePath, null);
+                    }
+                    else
+                    {
+                        File.Move(temp, filePath);
+                    }
+
+                    return;
+                }
+                catch (IOException e)
+                {
+                    lastError = e;
+                    TryDelete(temp);
+                    if (attempt < SaveAttempts)
+                    {
+                        Thread.Sleep(SaveRetryDelayMilliseconds);
+                    }
+                }
             }
+
+            log("Could not save the match report queue at " + filePath + " after " + SaveAttempts + " attempts: " + lastError.Message + ". The entries stay in memory and the save is retried on the next change.");
+            throw new IOException("Could not save the match report queue at " + filePath + ".", lastError);
         }
 
         private void MoveAside(Exception reason)

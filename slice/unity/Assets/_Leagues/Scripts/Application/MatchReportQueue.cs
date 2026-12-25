@@ -74,6 +74,9 @@ namespace Hexabout.Leagues.Application
         public const double JitterMin = 0.5;
         public const double JitterMax = 1.0;
 
+        /// <summary>Pause before the loop retries after an unexpected error, so a repeating failure cannot spin.</summary>
+        public const int ErrorBackoffMilliseconds = 1000;
+
         private readonly IReportQueueStore store;
         private readonly IMatchResultApi api;
         private readonly LeagueSession session;
@@ -103,6 +106,22 @@ namespace Hexabout.Leagues.Application
 
         /// <summary>True after a 401. Nothing is sent while paused; entries are kept.</summary>
         public bool IsPaused { get; private set; }
+
+        /// <summary>
+        /// Clears a 401 pause (for example after the identity was refreshed) and wakes the loop at
+        /// once. Entries are untouched; the paused entry is simply sent again.
+        /// </summary>
+        public void Resume()
+        {
+            if (!IsPaused)
+            {
+                return;
+            }
+
+            IsPaused = false;
+            log("Match reports resumed; the queued reports are sent again.");
+            wake?.TrySetResult(true);
+        }
 
         /// <summary>The identity reports are sent as; null while signed out.</summary>
         public string SignedInPlayerId => session.PlayerId;
@@ -151,6 +170,20 @@ namespace Hexabout.Leagues.Application
             }
 
             return stored;
+        }
+
+        /// <summary>
+        /// Development reset: removes every pending report (all owners), clears the retry schedule
+        /// and clears a 401 pause. Saved to disk at once, so a restart cannot bring the entries back.
+        /// Settled is not raised: nothing was sent or refused, the reports are simply discarded.
+        /// </summary>
+        public void Reset()
+        {
+            dueAtUtc.Clear();
+            IsPaused = false;
+            Commit(entries => entries.Clear());
+            log("Match report queue reset: all pending reports were discarded.");
+            wake?.TrySetResult(true);
         }
 
         /// <summary>
@@ -204,14 +237,34 @@ namespace Hexabout.Leagues.Application
             return due == null ? MatchPumpResult.NothingDue(nextDue) : await SendAsync(due, cancellationToken);
         }
 
-        /// <summary>The single send loop. Ends when <paramref name="cancellationToken"/> fires.</summary>
+        /// <summary>
+        /// The single send loop. Ends when <paramref name="cancellationToken"/> fires. An unexpected
+        /// error is logged and the loop backs off briefly instead of dying; the pending entries stay.
+        /// </summary>
         public async Task RunAsync(CancellationToken cancellationToken)
         {
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    MatchPumpResult result = await PumpAsync(cancellationToken);
+                    MatchPumpResult result;
+                    try
+                    {
+                        result = await PumpAsync(cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception e)
+                    {
+                        // A pump failure (for example an unwritable queue file) must not kill the loop.
+                        log("Match report loop error: " + e.Message);
+                        await WaitAsync(ErrorBackoffMilliseconds, cancellationToken);
+                        continue;
+                    }
+
+                    LogPump(result);
                     if (result.Outcome != MatchPumpOutcome.NothingDue)
                     {
                         continue;
@@ -225,15 +278,67 @@ namespace Hexabout.Leagues.Application
                         milliseconds = (int)Math.Max(1d, Math.Min(int.MaxValue / 2d, remaining));
                     }
 
-                    wake = new TaskCompletionSource<bool>();
-                    Task delay = delayer.WaitAsync(milliseconds, cancellationToken);
-                    await Task.WhenAny(wake.Task, delay);
+                    await WaitAsync(milliseconds, cancellationToken);
                 }
             }
             catch (OperationCanceledException)
             {
                 // Shutting down or signed out; pending entries stay on disk.
             }
+        }
+
+        private void LogPump(MatchPumpResult result)
+        {
+            switch (result.Outcome)
+            {
+                case MatchPumpOutcome.Settled:
+                    log("Match report settled: " + Describe(result.Entry) + " -> " + result.SendResult.Disposition
+                        + (result.SendResult.TotalPoints > 0 ? ", weekly total " + result.SendResult.TotalPoints : string.Empty));
+                    break;
+                case MatchPumpOutcome.RetryScheduled:
+                    log("Match report will retry: " + Describe(result.Entry) + " (" + result.SendResult.Reason + ")"
+                        + (result.NextDueUtc.HasValue ? ", due " + FormatUtc(result.NextDueUtc.Value) : string.Empty));
+                    break;
+                case MatchPumpOutcome.Paused:
+                    log("Match reports paused: " + Describe(result.Entry) + " (" + result.SendResult.Reason + "); reports are kept.");
+                    break;
+            }
+        }
+
+        private string Describe(MatchReportEntry entry)
+        {
+            return entry == null ? "(none)" : entry.ReportId + " (match " + entry.MatchId + ", player " + entry.OwnerPlayerId + ", attempts " + entry.Attempts + ")";
+        }
+
+        /// <summary>
+        /// Waits for the given time or until a report is enqueued / the queue resumed, whichever
+        /// comes first. The pending delay is cancelled when the wake wins, so nothing lingers.
+        /// </summary>
+        private async Task WaitAsync(int milliseconds, CancellationToken cancellationToken)
+        {
+            wake = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                Task delay = delayer.WaitAsync(milliseconds, linked.Token);
+                Task winner = await Task.WhenAny(wake.Task, delay);
+
+                if (winner == wake.Task)
+                {
+                    // The wait is over early: stop the pending delay instead of leaving it running.
+                    linked.Cancel();
+                }
+
+                try
+                {
+                    await delay;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Either the caller token fired (propagated below) or our own early cancel.
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         private async Task<MatchPumpResult> SendAsync(MatchReportEntry entry, CancellationToken cancellationToken)
@@ -258,7 +363,7 @@ namespace Hexabout.Leagues.Application
                 case MatchSendDisposition.Accepted:
                 case MatchSendDisposition.AlreadyRecorded:
                     Remove(entry.ReportId);
-                    Settled?.Invoke(new MatchReportSettlement(
+                    RaiseSettled(new MatchReportSettlement(
                         entry,
                         result.Disposition == MatchSendDisposition.Accepted ? MatchReportSettlementKind.Recorded : MatchReportSettlementKind.AlreadyRecorded,
                         result.TotalPoints,
@@ -268,7 +373,7 @@ namespace Hexabout.Leagues.Application
                 case MatchSendDisposition.Permanent:
                     Remove(entry.ReportId);
                     log("Match report " + entry.ReportId + " (match " + entry.MatchId + ", player " + entry.OwnerPlayerId + ") was refused for good: " + result.Reason + ". Removed from the queue.");
-                    Settled?.Invoke(new MatchReportSettlement(entry, MatchReportSettlementKind.PermanentlyRefused, 0, result.Reason));
+                    RaiseSettled(new MatchReportSettlement(entry, MatchReportSettlementKind.PermanentlyRefused, 0, result.Reason));
                     return new MatchPumpResult(MatchPumpOutcome.Settled, entry, result, null);
 
                 case MatchSendDisposition.Unauthorized:
@@ -329,6 +434,12 @@ namespace Hexabout.Leagues.Application
             return Math.Min(FirstRetrySeconds * Math.Pow(2d, attempts - 1), RetryCapSeconds);
         }
 
+        /// <summary>UTC in the form the API expects, e.g. 2026-12-28T00:00:00Z.</summary>
+        internal static string FormatUtc(DateTime utc)
+        {
+            return utc.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private static bool IsEarlier(DateTime readyAt, MatchReportEntry candidate, DateTime currentReadyAt, MatchReportEntry current)
         {
             if (readyAt != currentReadyAt)
@@ -338,6 +449,22 @@ namespace Hexabout.Leagues.Application
 
             int byFinished = string.CompareOrdinal(candidate.FinishedAtUtc, current.FinishedAtUtc);
             return byFinished != 0 ? byFinished < 0 : string.CompareOrdinal(candidate.ReportId, current.ReportId) < 0;
+        }
+
+        /// <summary>
+        /// Raises Settled with the entry removed from the queue. A subscriber error (the UI) is
+        /// logged and swallowed: it must never kill the background send loop.
+        /// </summary>
+        private void RaiseSettled(MatchReportSettlement settlement)
+        {
+            try
+            {
+                Settled?.Invoke(settlement);
+            }
+            catch (Exception e)
+            {
+                log("Settled handler failed for " + settlement.Entry.ReportId + ": " + e.Message);
+            }
         }
 
         private void Remove(string reportId)
@@ -355,6 +482,39 @@ namespace Hexabout.Leagues.Application
             // Oldest first on disk, so "drop oldest" at the size cap is the first entries.
             entries.Sort(CompareEntries);
             store.Save(entries);
+            LogQueueSnapshot(entries);
+        }
+
+        /// <summary>One line per queue change: every entry with its owner, attempts and next due time.</summary>
+        private void LogQueueSnapshot(List<MatchReportEntry> entries)
+        {
+            if (entries.Count == 0)
+            {
+                log("Match report queue is now empty.");
+                return;
+            }
+
+            var snapshot = new System.Text.StringBuilder();
+            snapshot.Append("Match report queue (").Append(entries.Count).Append("):");
+            foreach (MatchReportEntry entry in entries)
+            {
+                snapshot.Append(" [").Append(entry.ReportId)
+                    .Append(" match ").Append(entry.MatchId)
+                    .Append(" owner ").Append(entry.OwnerPlayerId)
+                    .Append(" attempts ").Append(entry.Attempts);
+                if (dueAtUtc.TryGetValue(entry.ReportId, out DateTime due))
+                {
+                    snapshot.Append(" due ").Append(FormatUtc(due));
+                }
+                else
+                {
+                    snapshot.Append(" due now");
+                }
+
+                snapshot.Append(']');
+            }
+
+            log(snapshot.ToString());
         }
 
         private static int CompareEntries(MatchReportEntry a, MatchReportEntry b)
